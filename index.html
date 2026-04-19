@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Whack A Mole</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    height: 100vh;
+    background: url('https://images.unsplash.com/photo-1501785888041-af3ef285b470') no-repeat center/cover;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    color: white;
+}
+
+.container {
+    text-align: center;
+    backdrop-filter: blur(8px);
+    background: rgba(0,0,0,0.4);
+    padding: 30px;
+    border-radius: 20px;
+}
+
+/* BUTTON */
+button {
+    display: block;
+    width: 200px;
+    margin: 10px auto;
+    padding: 12px;
+    border: none;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+/* ACTIVE BUTTON */
+.active {
+    background: limegreen !important;
+}
+
+/* MODAL */
+.modal {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.7);
+}
+
+.modal-content {
+    background: rgba(255,255,255,0.1);
+    padding: 20px;
+    border-radius: 15px;
+}
+
+/* GAME */
+#game {
+    display: none;
+    text-align: center;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 110px);
+    gap: 15px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.hole {
+    width: 110px;
+    height: 90px;
+    background: radial-gradient(circle at center, #222 60%, #111);
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+}
+
+/* TIKUS */
+.mole {
+    width: 120px; /* lebih gede dari lubang */
+    position: absolute;
+    bottom: -90px; /* jangan terlalu dalam */
+    left: -5px;
+    transition: bottom 0.2s ease-out;
+    cursor: pointer;
+}
+
+/* saat muncul */
+.hole.up .mole {
+    bottom: -10px; /* muncul setengah */
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div class="container" id="menu">
+    <h1>Whack A Mole</h1>
+    <button onclick="openPlay()">PLAY</button>
+    <button onclick="openSettings()">PENGATURAN</button>
+</div>
+
+<!-- PLAY MODAL -->
+<div class="modal" id="playModal">
+    <div class="modal-content">
+        <h3>Pilih Level</h3>
+        <button onclick="toggle(this, 'level')">Easy</button>
+        <button onclick="toggle(this, 'level')">Medium</button>
+        <button onclick="toggle(this, 'level')">Hard</button>
+
+        <h3>Pilih Timer</h3>
+        <button onclick="toggle(this, 'timer')">30</button>
+        <button onclick="toggle(this, 'timer')">60</button>
+        <button onclick="toggle(this, 'timer')">90</button>
+
+        <button onclick="startGame()">Mulai</button>
+    </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="modal" id="settingsModal">
+    <div class="modal-content">
+        <h2>Fitur ini belum tersedia</h2>
+        <button onclick="closeModal()">Tutup</button>
+    </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+    <h2>Score: <span id="score">0</span></h2>
+    <h3>Time: <span id="time">0</span></h3>
+
+    <div class="grid" id="grid"></div>
+</div>
+
+<script>
+let selectedLevel = null;
+let selectedTime = 30;
+let score = 0;
+let timeLeft = 30;
+let gameInterval;
+
+// TOGGLE BUTTON
+function toggle(btn, type) {
+    let group = btn.parentElement.querySelectorAll("button");
+    group.forEach(b => b.classList.remove("active"));
+
+    if (!btn.classList.contains("active")) {
+        btn.classList.add("active");
+        if (type === "level") selectedLevel = btn.innerText;
+        if (type === "timer") {
+            selectedTime = parseInt(btn.innerText);
+            timeLeft = selectedTime;
+        }
+    }
+}
+
+// MODAL
+function openPlay() {
+    document.getElementById("playModal").style.display = "flex";
+}
+function openSettings() {
+    document.getElementById("settingsModal").style.display = "flex";
+}
+function closeModal() {
+    document.getElementById("playModal").style.display = "none";
+    document.getElementById("settingsModal").style.display = "none";
+}
+
+// START GAME
+function startGame() {
+    closeModal();
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("game").style.display = "block";
+
+    createGrid();
+    score = 0;
+    document.getElementById("score").innerText = score;
+
+    runGame();
+}
+
+// CREATE GRID`
+function createGrid() {
+    let grid = document.getElementById("grid");
+    grid.innerHTML = "";
+
+    for (let i = 0; i < 9; i++) {
+        let hole = document.createElement("div");
+        hole.classList.add("hole");
+
+        let mole = document.createElement("img");
+        mole.src = "https://cdn.pixabay.com/photo/2014/04/03/10/32/mole-310797_1280.png";
+
+        mole.classList.add("mole");
+
+        mole.onclick = () => {
+            if (hole.classList.contains("up")) {
+                score++;
+                document.getElementById("score").innerText = score;
+                hole.classList.remove("up");
+            }
+        };
+
+        hole.appendChild(mole);
+        grid.appendChild(hole);
+    }
+}
+
+// GAME LOOP
+function runGame() {
+    timeLeft = selectedTime || 30;
+    document.getElementById("time").innerText = timeLeft;
+
+    gameInterval = setInterval(() => {
+        let holes = document.querySelectorAll(".hole");
+        let random = Math.floor(Math.random() * holes.length);
+
+        holes.forEach(h => h.classList.remove("up"));
+        holes[random].classList.add("up");
+
+        timeLeft--;
+        document.getElementById("time").innerText = timeLeft;
+
+        if (timeLeft <= 0) {
+            clearInterval(gameInterval);
+            alert("Game selesai! Score: " + score);
+            location.reload();
+        }
+
+    }, getSpeed());
+}
+
+// SPEED BASED ON LEVEL
+function getSpeed() {
+    if (selectedLevel === "Easy") return 1000;
+    if (selectedLevel === "Medium") return 700;
+    if (selectedLevel === "Hard") return 400;
+    return 800;
+}
+</script>
+
+</body>
+</html>
